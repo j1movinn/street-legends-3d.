@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Street Legends 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172535;color:white;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:10px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start}
+.card{background:#091321dd;border:1px solid #42566e;border-radius:12px;padding:9px 12px}
+#garage{position:fixed;right:10px;top:65px;width:170px;pointer-events:auto}
+button{background:#213a53;color:white;border:1px solid #54718e;border-radius:9px;padding:9px;font-weight:700}
+#controls{position:fixed;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:42px 42px 42px;gap:4px}.pad button{height:40px;font-size:18px;padding:0}.actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:end}
+small{color:#a9c0d5}.item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #33465a;font-size:11px}
+</style>
+<canvas id="c"></canvas>
+<div id="hud"><div class="card"><b>STREET LEGENDS 3D</b><br><small>PLAYABLE MOBILE TEST</small></div><div class="card">CASH: ∞</div></div>
+<div id="garage" class="card"><b>CAR BUILD</b><div class="item">Turbo <span id="t">Stage 0</span></div><button id="turbo">Upgrade turbo</button><div class="item">Suspension <span id="s">Street</span></div><button id="susp">Change suspension</button><div class="item">Paint</div><button id="paint">Change paint</button></div>
+<div id="controls"><div class="pad"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div><div class="actions"><button id="cam">CAMERA</button><button id="mode">DRIVE MODE</button><button id="reset">RESET</button></div></div>
+<script>
+const c=document.querySelector('#c'),x=c.getContext('2d');let W,H,d=1,keys={},speed=0,turn=0,cam=0,arc=false,turbo=0,susp=0,paint=0,offset=0;
+function size(){d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',size);size();
+const colors=['#1682e8','#e52e42','#171b22','#e9edf2','#22a77b'];
+function polygon(a,col){x.fillStyle=col;x.beginPath();a.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill()}
+function car(cx,cy){x.save();x.translate(cx,cy);x.fillStyle='#080b11';x.fillRect(-40,-28,9,28);x.fillRect(31,-28,9,28);polygon([[-36,30],[-31,-25],[-22,-43],[22,-43],[31,-25],[36,30],[26,42],[-26,42]],colors[paint]);polygon([[-23,-20],[-17,-37],[17,-37],[23,-20],[20,0],[-20,0]],'#193c55');x.fillStyle='#d9f3ff';x.fillRect(-27,20,8,5);x.fillRect(19,20,8,5);x.restore()}
+function draw(){x.fillStyle='#8db4ca';x.fillRect(0,0,W,H);let hy=H*.36;x.fillStyle='#63865a';x.fillRect(0,hy,W,H-hy);
+for(let i=0;i<12;i++){let h=40+(i*31%90);x.fillStyle=['#718a9c','#95877b','#708b83'][i%3];x.fillRect(i*W/12,hy-h,W/12-3,h)}
+polygon([[W*.43,hy],[W*.57,hy],[W*.92,H],[W*.08,H]],'#303943');x.strokeStyle='#eee8cf';x.lineWidth=3;x.beginPath();x.moveTo(W*.43,hy);x.lineTo(W*.08,H);x.moveTo(W*.57,hy);x.lineTo(W*.92,H);x.stroke();
+for(let i=0;i<8;i++){let y=hy+((i*70+offset)%Math.max(1,H-hy));x.fillStyle='#f3dda0';x.fillRect(W/2-2,y,4,12+y/H*15)}
+if(!cam)car(W/2+turn*45,H*.79);else{x.fillStyle='#111c29';x.fillRect(W*.1,H*.73,W*.8,H*.3);x.fillStyle='#24455b';x.fillRect(W*.22,H*.76,W*.56,H*.14)}
+x.fillStyle='#071321dd';x.fillRect(10,H-75,112,42);x.fillStyle='white';x.font='bold 14px system-ui';x.fillText(Math.round(Math.abs(speed)*8)+' km/h',20,H-48);requestAnimationFrame(draw)}
+function move(){let a=keys.up||keys.w,b=keys.down||keys.s,l=keys.left||keys.a,r=keys.right||keys.d;if(a)speed+=.28;if(b)speed-=.48;speed*=.985;speed=Math.max(-3,Math.min((arc?12:8)+turbo,speed));turn+=((r?1:0)-(l?1:0))*speed*.012;turn*=.94;offset+=Math.max(0,speed)*2;requestAnimationFrame(move)}
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});onkeydown=e=>keys[e.key.toLowerCase()]=true;onkeyup=e=>keys[e.key.toLowerCase()]=false;
+document.querySelector('#turbo').onclick=()=>{turbo=Math.min(5,turbo+1);document.querySelector('#t').textContent='Stage '+turbo};document.querySelector('#susp').onclick=()=>{susp=(susp+1)%3;document.querySelector('#s').textContent=['Street','Sport','Air'][susp]};document.querySelector('#paint').onclick=()=>paint=(paint+1)%colors.length;document.querySelector('#cam').onclick=()=>cam=1-cam;document.querySelector('#mode').onclick=()=>arc=!arc;document.querySelector('#reset').onclick=()=>{speed=0;turn=0;offset=0};draw();move();
+</script>
